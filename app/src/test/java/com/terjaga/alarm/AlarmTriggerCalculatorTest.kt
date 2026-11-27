@@ -5,6 +5,7 @@ import com.terjaga.alarm.data.local.toEntity
 import com.terjaga.alarm.data.model.AlarmGroup
 import com.terjaga.alarm.data.model.AlarmGroupWithAlarms
 import com.terjaga.alarm.data.model.AlarmItem
+import com.terjaga.alarm.data.model.GroupIconType
 import com.terjaga.alarm.engine.AlarmTriggerCalculator
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -142,5 +143,26 @@ class AlarmTriggerCalculatorTest {
         assertFalse(restored.vibrateEnabled)
         assertEquals(dateDay, restored.specificDateEpochDay)
         assertTrue(restored.repeatDays.isEmpty())
+    }
+
+    @Test
+    fun `early-wake reference offset skips today so repeating alarm does not fire twice`() {
+        val everyDay = DayOfWeek.entries.toSet()
+        val alarm = AlarmItem(id = 9, groupId = 1, hour = 6, minute = 0, label = "Pagi", repeatDays = everyDay, isEnabled = true)
+        // Simulate OEM firing 2 seconds early at 05:59:58
+        val firedEarlyNow = ZonedDateTime.of(2026, 11, 27, 5, 59, 58, 0, zone)
+        val next = AlarmTriggerCalculator.nextAlarmTrigger(alarm, groupEnabled = true, now = firedEarlyNow.plusSeconds(65))
+        assertNotNull(next)
+        assertEquals(28, next!!.dayOfMonth)
+    }
+
+    @Test
+    fun `group entity roundtrip preserves renamed title and icon`() {
+        val group = AlarmGroup(id = 4, name = "Jadwal Kuliah", iconType = GroupIconType.STUDY, isEnabled = true, isExpanded = false, sortOrder = 2)
+        val restored = group.toEntity().toDomain()
+        assertEquals(group.id, restored.id)
+        assertEquals("Jadwal Kuliah", restored.name)
+        assertEquals(GroupIconType.STUDY, restored.iconType)
+        assertFalse(restored.isExpanded)
     }
 }

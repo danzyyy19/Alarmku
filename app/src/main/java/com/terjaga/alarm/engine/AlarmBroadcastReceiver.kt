@@ -57,12 +57,7 @@ class AlarmBroadcastReceiver : BroadcastReceiver() {
 
                 CoroutineScope(Dispatchers.IO).launch {
                     try {
-                        val item = app.container.repository.getAlarm(alarmId)
-                        if (item != null && item.repeatDays.isEmpty()) {
-                            app.container.repository.toggleAlarmEnabled(alarmId, false)
-                        } else {
-                            app.container.repository.rescheduleAll()
-                        }
+                        app.container.repository.handleAlarmFired(alarmId)
                     } finally {
                         pendingResult.finish()
                     }

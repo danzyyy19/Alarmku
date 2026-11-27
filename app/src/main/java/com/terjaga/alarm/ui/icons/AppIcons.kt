@@ -774,6 +774,21 @@ object AppIcons {
         }
     }
 
+    val Edit: ImageVector by lazy {
+        buildIcon("Edit") {
+            strokePath {
+                moveTo(15.5f, 4.5f)
+                lineTo(19.5f, 8.5f)
+                lineTo(8.5f, 19.5f)
+                lineTo(4f, 20f)
+                lineTo(4.5f, 15.5f)
+                close()
+                moveTo(13.2f, 6.8f)
+                lineTo(17.2f, 10.8f)
+            }
+        }
+    }
+
     fun forGroup(type: GroupIconType): ImageVector = when (type) {
         GroupIconType.WORK -> Briefcase
         GroupIconType.WEEKEND -> Sun

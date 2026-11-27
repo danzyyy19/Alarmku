@@ -23,13 +23,14 @@ class AlarmScheduler(private val context: Context) {
         }
     }
 
-    fun syncAll(groups: List<AlarmGroupWithAlarms>) {
+    fun syncAll(groups: List<AlarmGroupWithAlarms>, justFiredAlarmId: Long? = null) {
         val now = ZonedDateTime.now()
         for (groupWithAlarms in groups) {
             val groupEnabled = groupWithAlarms.group.isEnabled
             for (alarm in groupWithAlarms.alarms) {
                 cancelAlarmAndReminder(alarm.id)
-                val nextMain = AlarmTriggerCalculator.nextAlarmTrigger(alarm, groupEnabled, now)
+                val referenceNow = if (alarm.id == justFiredAlarmId) now.plusSeconds(65) else now
+                val nextMain = AlarmTriggerCalculator.nextAlarmTrigger(alarm, groupEnabled, referenceNow)
                 if (nextMain != null) {
                     scheduleMainAlarm(alarm, nextMain)
                     val preTrigger = AlarmTriggerCalculator.preReminderTrigger(alarm, nextMain, now)

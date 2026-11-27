@@ -7,7 +7,7 @@
 ## ✨ Fitur Utama
 
 ### 🔔 Manajemen Alarm Cerdas
-- **Grup Alarm Terstruktur** — Kelompokkan alarm (*Pagi Kerja*, *Akhir Pekan*, *Obat & Rutinitas*, atau buat grup kustom dengan ikon sendiri) dan aktif/nonaktifkan satu grup sekaligus.
+- **Grup Alarm Terstruktur** — Kelompokkan alarm (*Pagi Kerja*, *Akhir Pekan*, *Obat & Rutinitas*, atau buat grup kustom dengan ikon sendiri), ubah nama & ikon grup, hapus grup beserta isinya secara aman, serta aktif/nonaktifkan satu grup sekaligus.
 - **Mode Sekali & Berulang** — Pilihan eksplisit antara:
   - **Sekali**: otomatis untuk jadwal terdekat, atau pilih tanggal spesifik via kalender (*Date Picker*).
   - **Berulang**: pilih preset cepat (*Setiap Hari*, *Sen–Jum*, *Sab–Min*) atau pilih hari kustom (`Sn`–`Mg`).

@@ -204,7 +204,7 @@ fun AlarmEditSheet(
     fun attemptClose() {
         previewPlayer.stop()
         isTestingSound = false
-        if (hasChanges || initialAlarm.id == 0L) {
+        if (hasChanges) {
             showDiscardDialog = true
         } else {
             onDismiss()
@@ -1013,6 +1013,131 @@ fun CreateGroupDialog(
         confirmButton = {
             Button(onClick = { onCreate(name, selectedIcon) }) {
                 Text("Buat")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Batal")
+            }
+        }
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun EditGroupDialog(
+    group: AlarmGroup,
+    alarmCount: Int,
+    onDismiss: () -> Unit,
+    onSave: (AlarmGroup) -> Unit,
+    onDelete: (Long) -> Unit
+) {
+    var name by remember(group.id) { mutableStateOf(group.name) }
+    var selectedIcon by remember(group.id) { mutableStateOf(group.iconType) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
+    val ext = LocalTerjagaColors.current
+
+    if (showDeleteConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            title = { Text("Hapus Grup \"${group.name}\"?", style = MaterialTheme.typography.titleLarge) },
+            text = {
+                Text(
+                    text = if (alarmCount > 0) {
+                        "Grup ini memiliki $alarmCount alarm. Semua alarm di dalam grup ini akan ikut dihapus permanen."
+                    } else {
+                        "Grup ini akan dihapus permanen."
+                    },
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showDeleteConfirm = false
+                        onDelete(group.id)
+                    },
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
+                    )
+                ) { Text("Hapus Grup") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm = false }) { Text("Batal") }
+            }
+        )
+        return
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Kelola Grup", style = MaterialTheme.typography.titleLarge) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Nama Grup") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    GroupIconType.entries.forEach { iconType ->
+                        val active = iconType == selectedIcon
+                        Surface(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { selectedIcon = iconType },
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (active) MaterialTheme.colorScheme.primaryContainer else ext.subtleSurface,
+                            border = BorderStroke(1.dp, if (active) MaterialTheme.colorScheme.primary else ext.border)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = AppIcons.forGroup(iconType),
+                                    contentDescription = iconType.label,
+                                    tint = if (active) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+                OutlinedButton(
+                    onClick = { showDeleteConfirm = true },
+                    modifier = Modifier.fillMaxWidth(),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.45f)),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Icon(
+                        imageVector = AppIcons.Trash,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text("Hapus Grup", color = MaterialTheme.colorScheme.error)
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    onSave(
+                        group.copy(
+                            name = name.trim().ifEmpty { group.name },
+                            iconType = selectedIcon
+                        )
+                    )
+                }
+            ) {
+                Text("Simpan")
             }
         },
         dismissButton = {

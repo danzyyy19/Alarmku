@@ -27,7 +27,12 @@ class AlarmRepository(
         dao.observeGroupsWithAlarms().map { list -> list.map { it.toDomain() } }
 
     suspend fun ensureSeeded() {
-        if (dao.countGroups() > 0) return
+        val groupCount = dao.countGroups()
+        if (groupCount > 0) {
+            preferences.markDefaultGroupsSeeded()
+            return
+        }
+        if (preferences.hasSeededDefaultGroups()) return
 
         val workId = dao.insertGroup(
             AlarmGroup(
@@ -124,6 +129,7 @@ class AlarmRepository(
             ).toEntity()
         )
 
+        preferences.markDefaultGroupsSeeded()
         rescheduleAll()
     }
 
@@ -138,8 +144,13 @@ class AlarmRepository(
                 sortOrder = currentCount
             ).toEntity()
         )
+        preferences.markDefaultGroupsSeeded()
         rescheduleAll()
         return id
+    }
+
+    suspend fun updateGroup(group: AlarmGroup) {
+        dao.updateGroup(group.copy(name = group.name.trim().ifEmpty { "Grup" }).toEntity())
     }
 
     suspend fun toggleGroupEnabled(groupId: Long, enabled: Boolean) {
@@ -160,10 +171,10 @@ class AlarmRepository(
         rescheduleAll()
     }
 
-    suspend fun toggleAlarmEnabled(alarmId: Long, enabled: Boolean) {
+    suspend fun toggleAlarmEnabled(alarmId: Long, enabled: Boolean, clearExpiredSpecificDate: Boolean = true) {
         val current = dao.getAlarmById(alarmId)?.toDomain()
         dao.setAlarmEnabled(alarmId, enabled)
-        if (enabled) {
+        if (enabled && clearExpiredSpecificDate) {
             dao.setSkipNextEpochDay(alarmId, null)
             if (current != null && current.repeatDays.isEmpty() && current.specificDateEpochDay != null) {
                 val now = ZonedDateTime.now()
@@ -176,10 +187,19 @@ class AlarmRepository(
                     dao.setSpecificDateEpochDay(alarmId, null)
                 }
             }
-        } else if (current != null && current.repeatDays.isEmpty()) {
-            dao.setSpecificDateEpochDay(alarmId, null)
         }
         rescheduleAll()
+    }
+
+    suspend fun handleAlarmFired(alarmId: Long) {
+        val item = dao.getAlarmById(alarmId)?.toDomain()
+        if (item != null && item.repeatDays.isEmpty()) {
+            dao.setAlarmEnabled(alarmId, false)
+            dao.setSpecificDateEpochDay(alarmId, null)
+            rescheduleAll()
+        } else {
+            rescheduleAll(justFiredAlarmId = alarmId)
+        }
     }
 
     suspend fun setAlarmsEnabled(alarmIds: List<Long>, enabled: Boolean) {
@@ -243,14 +263,20 @@ class AlarmRepository(
     }
 
     suspend fun skipNextOccurrence(alarmId: Long, epochDay: Long) {
-        dao.setSkipNextEpochDay(alarmId, epochDay)
+        val item = dao.getAlarmById(alarmId)?.toDomain()
+        if (item != null && item.repeatDays.isEmpty()) {
+            dao.setAlarmEnabled(alarmId, false)
+            dao.setSpecificDateEpochDay(alarmId, null)
+        } else {
+            dao.setSkipNextEpochDay(alarmId, epochDay)
+        }
         rescheduleAll()
     }
 
     suspend fun getAlarm(alarmId: Long): AlarmItem? = dao.getAlarmById(alarmId)?.toDomain()
 
-    suspend fun rescheduleAll() {
+    suspend fun rescheduleAll(justFiredAlarmId: Long? = null) {
         val all = dao.getGroupsWithAlarmsOnce().map { it.toDomain() }
-        scheduler.syncAll(all)
+        scheduler.syncAll(all, justFiredAlarmId)
     }
 }

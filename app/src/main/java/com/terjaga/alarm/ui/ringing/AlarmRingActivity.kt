@@ -237,6 +237,7 @@ private fun VerificationFlowScreen(
     onEmergencyDismiss: () -> Unit
 ) {
     val ext = LocalTerjagaColors.current
+    val appContext = LocalContext.current.applicationContext
     var stepIndex by remember { mutableIntStateOf(0) }
     var completed by remember { mutableStateOf(false) }
     var showEmergency by remember { mutableStateOf(false) }
@@ -248,6 +249,15 @@ private fun VerificationFlowScreen(
 
     BackHandler(enabled = !completed) {
         if (isTestMode) onEmergencyDismiss()
+    }
+    BackHandler(enabled = completed) {
+        onAllCompleted()
+    }
+
+    LaunchedEffect(completed) {
+        if (completed && !isTestMode) {
+            AlarmRingingService.stop(appContext)
+        }
     }
 
     fun advanceStep() {
@@ -617,7 +627,9 @@ private fun FaceMissionCard(
 
                     onDispose {
                         disposed = true
-                        runCatching { cameraProviderFuture.get().unbindAll() }
+                        if (cameraProviderFuture.isDone) {
+                            runCatching { cameraProviderFuture.get().unbindAll() }
+                        }
                         analyzer.close()
                         executor.shutdown()
                     }
@@ -742,7 +754,9 @@ private fun QrMissionCard(
 
                     onDispose {
                         disposed = true
-                        runCatching { cameraProviderFuture.get().unbindAll() }
+                        if (cameraProviderFuture.isDone) {
+                            runCatching { cameraProviderFuture.get().unbindAll() }
+                        }
                         analyzer.close()
                         executor.shutdown()
                     }
@@ -926,7 +940,9 @@ private fun CameraPoseMotionCard(
 
                     onDispose {
                         disposed = true
-                        runCatching { cameraProviderFuture.get().unbindAll() }
+                        if (cameraProviderFuture.isDone) {
+                            runCatching { cameraProviderFuture.get().unbindAll() }
+                        }
                         analyzer.close()
                         executor.shutdown()
                     }

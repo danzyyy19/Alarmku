@@ -63,24 +63,24 @@ class AlarmRingingService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) {
+        if (intent == null || intent.action == ACTION_STOP) {
             stopEverything()
             return START_NOT_STICKY
         }
 
         val payload = RingingAlarmPayload(
-            alarmId = intent?.getLongExtra(AlarmScheduler.EXTRA_ALARM_ID, 0L) ?: 0L,
-            label = intent?.getStringExtra(AlarmScheduler.EXTRA_ALARM_LABEL) ?: "Alarm",
-            hour = intent?.getIntExtra(AlarmScheduler.EXTRA_ALARM_HOUR, 6) ?: 6,
-            minute = intent?.getIntExtra(AlarmScheduler.EXTRA_ALARM_MINUTE, 0) ?: 0,
-            missionsCsv = intent?.getStringExtra(AlarmScheduler.EXTRA_MISSIONS_CSV) ?: "FACE_EYES",
-            recheckEnabled = intent?.getBooleanExtra(AlarmScheduler.EXTRA_RECHECK_ENABLED, false) ?: false,
-            isRelapse = intent?.getBooleanExtra(AlarmScheduler.EXTRA_IS_RELAPSE, false) ?: false,
-            ringtoneUri = intent?.getStringExtra(AlarmScheduler.EXTRA_RINGTONE_URI) ?: "",
-            ringtoneTitle = intent?.getStringExtra(AlarmScheduler.EXTRA_RINGTONE_TITLE) ?: "Default Sistem",
-            volumePercent = (intent?.getIntExtra(AlarmScheduler.EXTRA_VOLUME_PERCENT, 85) ?: 85).coerceIn(10, 100),
-            crescendoEnabled = intent?.getBooleanExtra(AlarmScheduler.EXTRA_CRESCENDO_ENABLED, true) ?: true,
-            vibrateEnabled = intent?.getBooleanExtra(AlarmScheduler.EXTRA_VIBRATE_ENABLED, true) ?: true
+            alarmId = intent.getLongExtra(AlarmScheduler.EXTRA_ALARM_ID, 0L),
+            label = intent.getStringExtra(AlarmScheduler.EXTRA_ALARM_LABEL) ?: "Alarm",
+            hour = intent.getIntExtra(AlarmScheduler.EXTRA_ALARM_HOUR, 6),
+            minute = intent.getIntExtra(AlarmScheduler.EXTRA_ALARM_MINUTE, 0),
+            missionsCsv = intent.getStringExtra(AlarmScheduler.EXTRA_MISSIONS_CSV) ?: "FACE_EYES",
+            recheckEnabled = intent.getBooleanExtra(AlarmScheduler.EXTRA_RECHECK_ENABLED, false),
+            isRelapse = intent.getBooleanExtra(AlarmScheduler.EXTRA_IS_RELAPSE, false),
+            ringtoneUri = intent.getStringExtra(AlarmScheduler.EXTRA_RINGTONE_URI) ?: "",
+            ringtoneTitle = intent.getStringExtra(AlarmScheduler.EXTRA_RINGTONE_TITLE) ?: "Default Sistem",
+            volumePercent = intent.getIntExtra(AlarmScheduler.EXTRA_VOLUME_PERCENT, 85).coerceIn(10, 100),
+            crescendoEnabled = intent.getBooleanExtra(AlarmScheduler.EXTRA_CRESCENDO_ENABLED, true),
+            vibrateEnabled = intent.getBooleanExtra(AlarmScheduler.EXTRA_VIBRATE_ENABLED, true)
         )
 
         acquireWakeLock()
@@ -107,7 +107,7 @@ class AlarmRingingService : Service() {
         // Attempt direct activity launch immediately when alarm fires (works when unlocked with BAL exemption or overlay perm)
         runCatching { startActivity(ringIntent) }
 
-        return START_STICKY
+        return START_NOT_STICKY
     }
 
     private fun acquireWakeLock() {
@@ -355,10 +355,16 @@ class AlarmRingingService : Service() {
             _isRinging.value = false
             _graceSecondsLeft.value = 0
             _activeAlarm.value = null
+            runCatching {
+                val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                nm.cancel(NOTIFICATION_ID)
+            }
             activeInstance?.stopEverything()
-                ?: context.startService(Intent(context, AlarmRingingService::class.java).apply {
-                    action = ACTION_STOP
-                })
+                ?: runCatching {
+                    context.startService(Intent(context, AlarmRingingService::class.java).apply {
+                        action = ACTION_STOP
+                    })
+                }
         }
     }
 }

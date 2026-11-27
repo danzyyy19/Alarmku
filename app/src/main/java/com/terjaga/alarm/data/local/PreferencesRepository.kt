@@ -15,6 +15,7 @@ import com.terjaga.alarm.data.model.MissionType
 import com.terjaga.alarm.data.model.ThemeBrightnessMode
 import com.terjaga.alarm.data.model.UserPreferences
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "terjaga_prefs")
@@ -36,6 +37,7 @@ class PreferencesRepository(private val context: Context) {
         val DEFAULT_RINGTONE_URI = stringPreferencesKey("default_ringtone_uri")
         val DEFAULT_RINGTONE_TITLE = stringPreferencesKey("default_ringtone_title")
         val DEFAULT_VOLUME_PERCENT = intPreferencesKey("default_volume_percent")
+        val HAS_SEEDED_GROUPS = booleanPreferencesKey("has_seeded_groups")
     }
 
     val preferencesFlow: Flow<UserPreferences> = context.dataStore.data.map { prefs ->
@@ -143,5 +145,13 @@ class PreferencesRepository(private val context: Context) {
         context.dataStore.edit {
             it[Keys.DEFAULT_VOLUME_PERCENT] = volumePercent.coerceIn(10, 100)
         }
+    }
+
+    suspend fun hasSeededDefaultGroups(): Boolean {
+        return context.dataStore.data.map { it[Keys.HAS_SEEDED_GROUPS] ?: false }.first()
+    }
+
+    suspend fun markDefaultGroupsSeeded() {
+        context.dataStore.edit { it[Keys.HAS_SEEDED_GROUPS] = true }
     }
 }

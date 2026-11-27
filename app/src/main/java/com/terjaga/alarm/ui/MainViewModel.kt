@@ -94,6 +94,10 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch { repo.createGroup(name, iconType) }
     }
 
+    fun updateGroup(group: com.terjaga.alarm.data.model.AlarmGroup) {
+        viewModelScope.launch { repo.updateGroup(group) }
+    }
+
     fun deleteGroup(groupId: Long) {
         viewModelScope.launch { repo.deleteGroup(groupId) }
     }

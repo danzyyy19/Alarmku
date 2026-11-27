@@ -32,10 +32,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,8 +63,16 @@ fun RingtonePickerDialog(
 ) {
     val context = LocalContext.current
     val ext = LocalTerjagaColors.current
-    val deviceRingtones = remember { RingtoneCatalog.loadDeviceRingtones(context) }
+    var deviceRingtones by remember {
+        mutableStateOf(listOf(RingtoneOption(uri = "", title = "Default Sistem", category = "Sistem")))
+    }
     val previewPlayer = remember { RingtonePreviewPlayer(context) }
+
+    LaunchedEffect(Unit) {
+        deviceRingtones = withContext(Dispatchers.IO) {
+            RingtoneCatalog.loadDeviceRingtones(context)
+        }
+    }
 
     var currentUri by remember { mutableStateOf(selectedUri) }
     var currentTitle by remember { mutableStateOf(selectedTitle.ifBlank { "Default Sistem" }) }

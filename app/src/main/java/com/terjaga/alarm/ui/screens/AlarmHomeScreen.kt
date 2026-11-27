@@ -29,8 +29,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -58,6 +58,7 @@ import com.terjaga.alarm.data.model.UserPreferences
 import com.terjaga.alarm.engine.AlarmTriggerCalculator
 import com.terjaga.alarm.ui.components.AnalogClockDial
 import com.terjaga.alarm.ui.components.DigitalClockHero
+import com.terjaga.alarm.ui.components.EditGroupDialog
 import com.terjaga.alarm.ui.components.rememberCurrentZonedTime
 import com.terjaga.alarm.ui.icons.AppIcons
 import com.terjaga.alarm.ui.theme.LocalTerjagaColors
@@ -86,6 +87,8 @@ fun AlarmHomeScreen(
     onEditAlarm: (AlarmItem) -> Unit,
     onTestAlarm: (AlarmItem) -> Unit,
     onOpenNewGroupDialog: () -> Unit,
+    onUpdateGroup: (AlarmGroup) -> Unit,
+    onDeleteGroup: (Long) -> Unit,
     onBulkSetEnabled: (List<Long>, Boolean) -> Unit,
     onBulkDelete: (List<Long>) -> Unit,
     onBulkMoveGroup: (List<Long>, Long) -> Unit,
@@ -110,6 +113,8 @@ fun AlarmHomeScreen(
     var showBulkDeleteConfirm by remember { mutableStateOf(false) }
     var showMoveGroupDialog by remember { mutableStateOf(false) }
     var showBulkScheduleDialog by remember { mutableStateOf(false) }
+    var managingGroup by remember { mutableStateOf<AlarmGroupWithAlarms?>(null) }
+    var dismissOverlayBanner by remember { mutableStateOf(false) }
 
     fun setSelectionActive(active: Boolean, initialSet: Set<Long> = emptySet()) {
         selectionMode = active
@@ -252,7 +257,8 @@ fun AlarmHomeScreen(
             }
 
             // Permission strips if needed for exact alarm & auto-open screen
-            if (!selectionMode && (missingExactAlarmPermission || missingFullScreenIntentPermission || missingOverlayPermission)) {
+            val showOverlayStrip = missingOverlayPermission && !dismissOverlayBanner
+            if (!selectionMode && (missingExactAlarmPermission || missingFullScreenIntentPermission || showOverlayStrip)) {
                 item(key = "perm_warning") {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (missingExactAlarmPermission) {
@@ -269,18 +275,19 @@ fun AlarmHomeScreen(
                                 onClick = onRequestFullScreenIntentPermission
                             )
                         }
-                        if (missingOverlayPermission) {
+                        if (showOverlayStrip) {
                             PermissionStrip(
                                 title = "Izinkan Muncul di Atas Aplikasi (Auto-Buka)",
                                 actionLabel = "Atur",
-                                onClick = onRequestOverlayPermission
+                                onClick = onRequestOverlayPermission,
+                                onDismiss = { dismissOverlayBanner = true }
                             )
                         }
                     }
                 }
             }
 
-            // Clock Hero Card (hidden in selection mode so user focuses on selecting alarms)
+            // Clock Hero Card
             if (!selectionMode) {
                 item(key = "clock_hero") {
                     Surface(
@@ -377,6 +384,42 @@ fun AlarmHomeScreen(
                 }
             }
 
+            if (groupsWithAlarms.isEmpty()) {
+                item(key = "empty_groups") {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(20.dp),
+                        color = ext.subtleSurface,
+                        border = BorderStroke(1.dp, ext.border)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(20.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                text = "Belum ada grup alarm",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "Buat grup untuk mulai menambahkan jadwal alarm Anda.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Button(
+                                onClick = onOpenNewGroupDialog,
+                                shape = RoundedCornerShape(14.dp)
+                            ) {
+                                Icon(AppIcons.Plus, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Buat Grup Baru")
+                            }
+                        }
+                    }
+                }
+            }
+
             // Groups & Alarms
             items(groupsWithAlarms, key = { it.group.id }) { groupWithAlarms ->
                 val group = groupWithAlarms.group
@@ -395,12 +438,20 @@ fun AlarmHomeScreen(
                         modifier = Modifier.padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        // Group Header Row
+                        // Group Header Row (tap expands, long-press or pencil button edits/deletes)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(12.dp))
-                                .clickable { onToggleGroupExpanded(group.id, !group.isExpanded) }
+                                .combinedClickable(
+                                    onClick = { onToggleGroupExpanded(group.id, !group.isExpanded) },
+                                    onLongClick = {
+                                        if (!selectionMode) {
+                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            managingGroup = groupWithAlarms
+                                        }
+                                    }
+                                )
                                 .padding(horizontal = 4.dp, vertical = 2.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
@@ -425,7 +476,7 @@ fun AlarmHomeScreen(
                                         )
                                     }
                                 }
-                                Column {
+                                Column(modifier = Modifier.weight(1f)) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -433,7 +484,9 @@ fun AlarmHomeScreen(
                                         Text(
                                             text = group.name,
                                             style = MaterialTheme.typography.titleMedium,
-                                            color = MaterialTheme.colorScheme.onSurface
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                         Icon(
                                             imageVector = if (group.isExpanded) AppIcons.ChevronUp else AppIcons.ChevronDown,
@@ -465,10 +518,26 @@ fun AlarmHomeScreen(
                                     }
                                 }
                             } else {
-                                Switch(
-                                    checked = group.isEnabled,
-                                    onCheckedChange = { onToggleGroupEnabled(group.id, it) }
-                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    IconButton(
+                                        onClick = { managingGroup = groupWithAlarms },
+                                        modifier = Modifier.size(36.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = AppIcons.Edit,
+                                            contentDescription = "Kelola Grup",
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(17.dp)
+                                        )
+                                    }
+                                    Switch(
+                                        checked = group.isEnabled,
+                                        onCheckedChange = { onToggleGroupEnabled(group.id, it) }
+                                    )
+                                }
                             }
                         }
 
@@ -572,6 +641,22 @@ fun AlarmHomeScreen(
                 }
             }
         }
+    }
+
+    managingGroup?.let { target ->
+        EditGroupDialog(
+            group = target.group,
+            alarmCount = target.alarms.size,
+            onDismiss = { managingGroup = null },
+            onSave = { updated ->
+                onUpdateGroup(updated)
+                managingGroup = null
+            },
+            onDelete = { groupId ->
+                onDeleteGroup(groupId)
+                managingGroup = null
+            }
+        )
     }
 
     if (showBulkDeleteConfirm) {
@@ -688,7 +773,8 @@ fun AlarmHomeScreen(
 private fun PermissionStrip(
     title: String,
     actionLabel: String,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onDismiss: (() -> Unit)? = null
 ) {
     Surface(
         modifier = Modifier
@@ -726,11 +812,29 @@ private fun PermissionStrip(
                 )
             }
             Spacer(Modifier.width(8.dp))
-            Text(
-                text = actionLabel,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = actionLabel,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                if (onDismiss != null) {
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.size(24.dp)
+                    ) {
+                        Icon(
+                            imageVector = AppIcons.Close,
+                            contentDescription = "Tutup",
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -932,7 +1036,7 @@ private fun AlarmItemCard(
                     }
                 }
 
-                // Volume + Ringtone Pill
+                // Volume Pill
                 Surface(
                     shape = RoundedCornerShape(8.dp),
                     color = ext.subtleSurface

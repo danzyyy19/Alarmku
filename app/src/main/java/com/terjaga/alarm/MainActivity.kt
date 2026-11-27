@@ -84,8 +84,6 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         focusAlarmIdExtra = intent?.getLongExtra(AlarmScheduler.EXTRA_FOCUS_ALARM_ID, 0L) ?: 0L
 
-        if (redirectIfRinging()) return
-
         val app = application as TerjagaApp
 
         setContent {
@@ -111,6 +109,7 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+        redirectIfRinging()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -364,6 +363,8 @@ private fun TerjagaMainShell(
                                 )
                             },
                             onOpenNewGroupDialog = { showCreateGroup = true },
+                            onUpdateGroup = vm::updateGroup,
+                            onDeleteGroup = vm::deleteGroup,
                             onBulkSetEnabled = vm::setAlarmsEnabled,
                             onBulkDelete = vm::deleteAlarms,
                             onBulkMoveGroup = vm::moveAlarmsToGroup,

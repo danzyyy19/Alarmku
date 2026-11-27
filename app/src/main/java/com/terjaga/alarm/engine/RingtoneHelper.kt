@@ -7,7 +7,6 @@ import android.media.MediaPlayer
 import android.media.RingtoneManager
 import android.net.Uri
 import android.provider.OpenableColumns
-import kotlin.math.roundToInt
 
 data class RingtoneOption(
     val uri: String,
@@ -92,7 +91,7 @@ class RingtonePreviewPlayer(private val context: Context) {
             ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
             ?: return
 
-        applyPreviewVolume(volumePercent)
+        applyMaxPreviewStream()
 
         val ok = startUri(uri, volumePercent)
         if (!ok && uriString.isNotBlank()) {
@@ -104,21 +103,16 @@ class RingtonePreviewPlayer(private val context: Context) {
 
     fun updateVolume(volumePercent: Int) {
         val ratio = (volumePercent.coerceIn(10, 100) / 100f)
-        if (savedStreamVolume != null) {
-            applyPreviewVolume(volumePercent)
-        } else {
-            runCatching { player?.setVolume(ratio, ratio) }
-        }
+        runCatching { player?.setVolume(ratio, ratio) }
     }
 
-    private fun applyPreviewVolume(volumePercent: Int) {
+    private fun applyMaxPreviewStream() {
         runCatching {
             if (savedStreamVolume == null) {
                 savedStreamVolume = audioManager.getStreamVolume(AudioManager.STREAM_ALARM)
             }
             val maxVol = audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM).coerceAtLeast(1)
-            val targetIdx = ((volumePercent.coerceIn(10, 100) / 100f) * maxVol).roundToInt().coerceIn(1, maxVol)
-            audioManager.setStreamVolume(AudioManager.STREAM_ALARM, targetIdx, 0)
+            audioManager.setStreamVolume(AudioManager.STREAM_ALARM, maxVol, 0)
         }
     }
 
@@ -134,7 +128,7 @@ class RingtonePreviewPlayer(private val context: Context) {
                 setDataSource(context.applicationContext, uri)
                 isLooping = true
                 val scalar = (volumePercent.coerceIn(10, 100) / 100f)
-                setVolume(if (savedStreamVolume != null) 1.0f else scalar, if (savedStreamVolume != null) 1.0f else scalar)
+                setVolume(scalar, scalar)
                 prepare()
                 start()
             }
