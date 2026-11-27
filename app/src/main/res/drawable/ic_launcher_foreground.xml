@@ -1,0 +1,67 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Subtle amber wake halo -->
+    <path
+        android:pathData="M54,56m-27,0a27,27 0,1 1,54 0a27,27 0,1 1,-54 0"
+        android:strokeWidth="1.6"
+        android:strokeColor="#E8833A"
+        android:strokeAlpha="0.35"
+        android:fillColor="#00000000" />
+
+    <!-- Top sunrise wake rays -->
+    <path
+        android:pathData="M54,23 L54,27 M45,25.5 L46.8,28.8 M63,25.5 L61.2,28.8"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round"
+        android:strokeColor="#FBBF24"
+        android:fillColor="#00000000" />
+
+    <!-- Bell ears -->
+    <path
+        android:pathData="M31.5,39.5 C29,35.2 31.8,29.8 36.8,29.5 C39.6,29.3 42.1,31.1 43.2,33.5 Z"
+        android:fillColor="#E8833A" />
+    <path
+        android:pathData="M76.5,39.5 C79,35.2 76.2,29.8 71.2,29.5 C68.4,29.3 65.9,31.1 64.8,33.5 Z"
+        android:fillColor="#E8833A" />
+
+    <!-- Clock legs -->
+    <path
+        android:pathData="M40.5,73.5 L35.5,80.5 M67.5,73.5 L72.5,80.5"
+        android:strokeWidth="4.2"
+        android:strokeLineCap="round"
+        android:strokeColor="#94A3B8"
+        android:fillColor="#00000000" />
+
+    <!-- Clock dial fill and crisp rim -->
+    <path
+        android:pathData="M54,56m-21.5,0a21.5,21.5 0,1 1,43 0a21.5,21.5 0,1 1,-43 0"
+        android:fillColor="#151922"
+        android:strokeWidth="4.2"
+        android:strokeColor="#F8FAFC" />
+
+    <!-- Inner dial accent ticks (12, 3, 6, 9) -->
+    <path
+        android:pathData="M54,39 L54,41.8 M71,56 L68.2,56 M54,73 L54,70.2 M37,56 L39.8,56"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:strokeColor="#64748B"
+        android:fillColor="#00000000" />
+
+    <!-- Clock hands -->
+    <path
+        android:pathData="M54,44.5 L54,56 L63.5,61.5"
+        android:strokeWidth="4.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeColor="#FFFFFF"
+        android:fillColor="#00000000" />
+
+    <!-- Warm amber center pivot -->
+    <path
+        android:pathData="M54,56m-3.6,0a3.6,3.6 0,1 1,7.2 0a3.6,3.6 0,1 1,-7.2 0"
+        android:fillColor="#E8833A" />
+</vector>

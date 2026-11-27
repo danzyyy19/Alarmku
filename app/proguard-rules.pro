@@ -1,0 +1,2 @@
+-keep class com.terjaga.alarm.data.network.** { *; }
+-dontwarn okhttp3.**

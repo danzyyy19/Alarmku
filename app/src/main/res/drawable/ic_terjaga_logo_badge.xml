@@ -1,0 +1,72 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+
+    <!-- Circular badge backdrop for notification largeIcon -->
+    <path
+        android:pathData="M48,48m-45,0a45,45 0,1 1,90 0a45,45 0,1 1,-90 0"
+        android:fillColor="#12161E"
+        android:strokeWidth="2.4"
+        android:strokeColor="#E8833A" />
+
+    <!-- Subtle inner warm glow -->
+    <path
+        android:pathData="M48,49m-34,0a34,34 0,1 1,68 0a34,34 0,1 1,-68 0"
+        android:fillColor="#241911"
+        android:fillAlpha="0.6" />
+
+    <!-- Top sunrise wake rays -->
+    <path
+        android:pathData="M48,11.5 L48,16 M37.5,14.5 L39.8,18.4 M58.5,14.5 L56.2,18.4"
+        android:strokeWidth="3.0"
+        android:strokeLineCap="round"
+        android:strokeColor="#FBBF24"
+        android:fillColor="#00000000" />
+
+    <!-- Bell ears -->
+    <path
+        android:pathData="M21.5,31 C18.6,26.2 21.8,19.8 27.6,19.4 C31.0,19.2 33.9,21.2 35.2,24.1 Z"
+        android:fillColor="#E8833A" />
+    <path
+        android:pathData="M74.5,31 C77.4,26.2 74.2,19.8 68.4,19.4 C65.0,19.2 62.1,21.2 60.8,24.1 Z"
+        android:fillColor="#E8833A" />
+
+    <!-- Clock legs -->
+    <path
+        android:pathData="M32.5,70.5 L26.5,79 M63.5,70.5 L69.5,79"
+        android:strokeWidth="4.6"
+        android:strokeLineCap="round"
+        android:strokeColor="#94A3B8"
+        android:fillColor="#00000000" />
+
+    <!-- Clock dial body -->
+    <path
+        android:pathData="M48,50m-24.5,0a24.5,24.5 0,1 1,49 0a24.5,24.5 0,1 1,-49 0"
+        android:fillColor="#161B24"
+        android:strokeWidth="4.6"
+        android:strokeColor="#F8FAFC" />
+
+    <!-- Quarter markers -->
+    <path
+        android:pathData="M48,30.5 L48,33.8 M67.5,50 L64.2,50 M48,69.5 L48,66.2 M28.5,50 L31.8,50"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round"
+        android:strokeColor="#64748B"
+        android:fillColor="#00000000" />
+
+    <!-- Clock hands -->
+    <path
+        android:pathData="M48,37 L48,50 L59,56.5"
+        android:strokeWidth="4.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeColor="#FFFFFF"
+        android:fillColor="#00000000" />
+
+    <!-- Center pivot -->
+    <path
+        android:pathData="M48,50m-4.2,0a4.2,4.2 0,1 1,8.4 0a4.2,4.2 0,1 1,-8.4 0"
+        android:fillColor="#E8833A" />
+</vector>
